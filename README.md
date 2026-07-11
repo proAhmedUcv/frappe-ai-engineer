@@ -8,15 +8,23 @@ This skill gives an AI agent the missing operating manual.
 
 ## Installation
 
-After you publish this repository to GitHub, install it with your skills-compatible agent tooling.
+Install directly from the GitHub repository:
+
+```text
+https://github.com/proAhmedUcv/frappe-ai-engineer
+```
 
 For Codex-style skill installers:
 
 ```bash
-npx skills add <your-github-username>/frappe-ai --skill frappe-ai-engineer
+npx skills add proAhmedUcv/frappe-ai-engineer --skill frappe-ai-engineer
 ```
 
-Replace `<your-github-username>` with your GitHub username or organization.
+If you prefer to clone it manually:
+
+```bash
+git clone https://github.com/proAhmedUcv/frappe-ai-engineer.git
+```
 
 If your agent does not support skill installers, copy `SKILL.md` into the agent's system/developer instructions and keep the `references/` folder available as on-demand context.
 
