@@ -1,117 +1,124 @@
 # DocTypes
 
-## Creation Rules
+DocTypes are the core data model in Frappe. Each DocType becomes a database table and gets auto-generated CRUD APIs, forms, and list views.
 
-- Do not create DocType folders with `mkdir`.
-- Create or edit the DocType JSON definition.
-- Run `bench --site <site> migrate`.
-- Add controller/test/client files only when needed.
+## Creating a DocType
 
-Path:
+Create the JSON definition file. Frappe creates the folder structure on `bench migrate`.
 
-```text
-apps/<app>/<app>/<module>/doctype/<doctype_snake>/<doctype_snake>.json
-```
+**Do NOT `mkdir` DocType directories.** Write the JSON file and let migrate handle it.
 
-Minimal JSON:
+File path: `apps/<app>/<app>/<module>/doctype/<doctype_name>/<doctype_name>.json`
 
+Minimal example:
 ```json
 {
-  "doctype": "DocType",
-  "name": "Service Request",
-  "module": "Support",
-  "engine": "InnoDB",
-  "autoname": "format:SR-{####}",
-  "naming_rule": "Expression",
-  "fields": [
-    {
-      "fieldname": "subject",
-      "fieldtype": "Data",
-      "label": "Subject",
-      "reqd": 1
-    },
-    {
-      "fieldname": "status",
-      "fieldtype": "Select",
-      "label": "Status",
-      "options": "Draft\nOpen\nClosed",
-      "default": "Draft"
-    }
-  ],
-  "permissions": [
-    {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "delete": 1
-    }
-  ]
+    "name": "Expense",
+    "module": "Expense Tracker",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "fields": [
+        {
+            "fieldname": "title",
+            "fieldtype": "Data",
+            "label": "Title",
+            "reqd": 1
+        },
+        {
+            "fieldname": "amount",
+            "fieldtype": "Currency",
+            "label": "Amount",
+            "reqd": 1
+        },
+        {
+            "fieldname": "status",
+            "fieldtype": "Select",
+            "label": "Status",
+            "options": "Draft\nApproved\nRejected",
+            "default": "Draft"
+        }
+    ],
+    "autoname": "format:EXP-{####}",
+    "naming_rule": "Expression",
+    "is_submittable": 0,
+    "permissions": [
+        {
+            "role": "System Manager",
+            "read": 1,
+            "write": 1,
+            "create": 1,
+            "delete": 1
+        }
+    ]
 }
 ```
 
-## Field Choices
+Also create an empty `__init__.py` alongside the JSON:
+```
+apps/<app>/<app>/<module>/doctype/<doctype_name>/__init__.py
+```
 
-| Need | Fieldtype |
-| --- | --- |
-| Short text | Data |
-| Long plain text | Small Text or Text |
-| Rich HTML | Text Editor |
-| Number | Int or Float |
-| Money | Currency |
-| Date/time | Date or Datetime |
-| Dropdown | Select |
-| Foreign key | Link |
-| Child rows | Table |
-| Boolean | Check |
-| File | Attach or Attach Image |
+## Common field types
 
-## Child Tables
+| fieldtype | Use for |
+|-----------|---------|
+| Data | Short text (140 chars) |
+| Small Text | Multi-line text |
+| Text Editor | Rich text (HTML) |
+| Int | Integer |
+| Float | Decimal |
+| Currency | Money amounts |
+| Date | Date only |
+| Datetime | Date + time |
+| Select | Dropdown (options separated by `\n`) |
+| Link | Foreign key to another DocType |
+| Table | Child table (one-to-many) |
+| Check | Boolean (0/1) |
+| Attach | File attachment |
 
-Child DocType:
+## Naming patterns
 
+- `autoname: "format:EXP-{####}"` — sequential (EXP-0001, EXP-0002)
+- `autoname: "field:title"` — use field value as name
+- `autoname: "hash"` — random hash
+- `autoname: "naming_series:"` — user-configurable series
+- `autoname: "prompt"` — user enters name manually
+
+## Child DocTypes
+
+For one-to-many relationships (e.g. Expense Items inside an Expense):
+
+1. Create a child DocType JSON with `"istable": 1`
+2. Add a `Table` field in the parent pointing to it:
 ```json
 {
-  "doctype": "DocType",
-  "name": "Service Request Item",
-  "module": "Support",
-  "istable": 1,
-  "fields": [
-    {
-      "fieldname": "description",
-      "fieldtype": "Data",
-      "label": "Description",
-      "reqd": 1
-    }
-  ]
+    "fieldname": "items",
+    "fieldtype": "Table",
+    "label": "Items",
+    "options": "Expense Item"
 }
 ```
 
-Parent table field:
+Child DocType must have `"istable": 1` and no permissions (inherits from parent).
+
+## After creating/modifying DocTypes
+
+Always run:
+```bash
+bench --site <site> migrate
+```
+
+## Other useful JSON keys
 
 ```json
 {
-  "fieldname": "items",
-  "fieldtype": "Table",
-  "label": "Items",
-  "options": "Service Request Item"
+    "sort_field": "modified",       // default sort column for list view
+    "sort_order": "DESC",           // ASC or DESC
+    "track_changes": 1,             // enable version history / timeline
+    "is_submittable": 1             // enables Submit → Cancel → Amend workflow
 }
 ```
 
-Child tables inherit parent permissions. Do not add standalone permissions unless the model is not actually a child table.
+Submittable DocTypes get a `docstatus` field automatically: `0` = Draft, `1` = Submitted, `2` = Cancelled. Users cannot edit submitted documents — they must cancel and amend.
 
-## Naming
-
-- `format:SR-{####}` for readable series.
-- `field:title` when a natural unique field is stable.
-- `hash` for internal records.
-- `naming_series:` when users need configurable series.
-- Avoid user-entered names unless business users expect to manage identifiers.
-
-## Schema Anti-Patterns
-
-- Do not add system fields: `name`, `owner`, `creation`, `modified`, `modified_by`, `docstatus`, `idx`.
-- Do not store comma-separated values when a child table or Link is the real model.
-- Do not use Data for values that should be Link, Select, Date, or Currency.
-- Do not make a DocType submittable unless the business process needs draft/submit/cancel/amend.
-- Do not change fieldnames casually after data exists.
+Do NOT add `creation`, `modified`, `owner`, `modified_by`, or `docstatus` as fields — Frappe creates these automatically.

@@ -76,10 +76,13 @@ Frappe work fails when an agent guesses:
 ## What It Covers
 
 - Bench, sites, apps, and Frappe project discovery
+- New-app and existing-app workflows
 - DocTypes, child tables, fields, naming, and schema changes
 - Controllers, lifecycle methods, validation, hooks, and permissions
 - Whitelisted APIs, REST v2 patterns, and guest API safety
 - ORM, Query Builder, transactions, and performance
+- Hooks, fixtures, patches, install hooks, and scheduled jobs
+- Background jobs, queues, realtime events, and Redis caching
 - Desk scripts, portal pages, and Vue/frappe-ui frontends
 - Tests, debugging flow, migrations, fixtures, and common failures
 - Prompt templates for other AI coding agents
@@ -93,15 +96,27 @@ frappe-ai/
     openai.yaml
   references/
     agent-workflow.md
-    frappe-architecture.md
-    doctypes.md
-    server-side.md
     api.md
+    background-jobs.md
+    bench-operations.md
+    caching.md
+    controllers.md
     database.md
+    doctypes.md
+    existing-app.md
     frontend.md
-    testing-debugging.md
-    bench-ops.md
+    frontend-desk.md
+    frontend-portal.md
+    frontend-vue.md
+    frappe-architecture.md
+    hooks.md
+    new-app.md
+    permissions.md
     prompting-patterns.md
+    realtime.md
+    site-management.md
+    testing.md
+    testing-debugging.md
 ```
 
 The main `SKILL.md` stays small. Detailed guidance lives in `references/`, so an agent loads only the context needed for the current task.

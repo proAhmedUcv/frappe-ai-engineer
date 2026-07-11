@@ -33,6 +33,13 @@ Use `sites/common_site_config.json` and site folders to infer likely sites, then
 bench --site <site> list-apps
 ```
 
+Do not stop at file names. Before editing, inspect the nearest working example:
+
+```bash
+sed -n '1,220p' apps/<app>/<app>/hooks.py
+find apps/<app>/<app> -maxdepth 4 -name '*.json' -o -name '*.py' -o -name '*.js'
+```
+
 ## Existing App Discipline
 
 - Read the nearest matching DocType, controller, hook, page, or test before editing.
@@ -53,6 +60,32 @@ Ask:
 - Does it modify submitted documents?
 - Does it need a test site?
 
+## Placement Decision Tree
+
+Use this to decide where code belongs:
+
+| Requirement | Best location |
+| --- | --- |
+| Validate or derive fields on one DocType | DocType controller |
+| Add a button/action for one document | Whitelisted controller method plus client script |
+| React to another app's DocType event | `hooks.py` `doc_events` handler |
+| Scheduled recurring logic | Scheduler hook plus background-safe function |
+| Long-running user action | `frappe.enqueue` and progress/realtime event if useful |
+| Plain CRUD from external client | Built-in REST document API |
+| Aggregated dashboard data | Module-level whitelisted method or service function |
+| Portal data | `www/<page>.py` context with permission-aware queries |
+| Desk form UX | DocType `.js`; never security-only logic |
+| Reusable pure calculation | Utility module plus `UnitTestCase` |
+
+## Site And State Rules
+
+- If multiple sites exist, inspect `sites/` and confirm the app is installed with `bench --site <site> list-apps`.
+- If changing DocType JSON, migration is part of the change.
+- If changing fixtures, export and inspect the generated fixture diff.
+- If changing hooks, workers or scheduler may need restart in real deployments.
+- If changing cache behavior, define invalidation, not only the cache key.
+- If changing realtime behavior, define the event name, room/user scope, and payload shape.
+
 ## Implementation Loop
 
 1. Make the smallest coherent change.
@@ -72,3 +105,13 @@ When reviewing Frappe code, prioritize:
 - Missing migrations after DocType changes.
 - Guest endpoints returning private fields.
 - Tests running on a development site instead of a test site.
+
+## Final Response Checklist
+
+Report:
+
+- Bench root and site used, if commands were run.
+- Files changed.
+- Migrations, fixtures, cache clear, worker restart, or build steps needed.
+- Verification commands and result.
+- Risks not verified because they need real site data, credentials, or production services.
