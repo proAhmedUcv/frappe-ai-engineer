@@ -1,81 +1,23 @@
 # Existing App Workflow
 
-Use this flow when the user wants to extend, modify, or fix an app that already exists.
+Use this workflow for an existing app. Site and operational actions follow [`operations-safety.md`](./operations-safety.md); code edits do not imply authorization to change site state.
 
-## Checklist
-```
-- [ ] Step 1: Find and confirm bench root
-- [ ] Step 2: Locate the app
-- [ ] Step 3: Confirm site and app installation
-- [ ] Step 4: Enable developer mode
-- [ ] Step 5: Build / modify features
-- [ ] Step 6: Migrate and verify
-```
+## 1. Discover and inspect
 
-## Step 1: Find and confirm bench root
+Apply the proportional discovery steps in [`agent-workflow.md`](agent-workflow.md). Identify repository/app roots, available framework and app versions, relevant modules, hooks, nearby DocTypes/controllers, tests, fixtures, and frontend patterns. A running Bench or site is not required for source-only work. Command help/version inspection is allowed when useful. Never infer a site target from names or select the first site that contains the app.
 
-The bench root is typically the parent of the workspace directory, or the workspace itself. Look for `apps/`, `sites/`, and `Procfile`.
+## 2. Define the change
 
-```bash
-ls apps/ sites/ Procfile
-```
+State the behavior, acceptance criteria, affected schema/API/permission/business flows, compatibility needs, and runtime operations. Read the relevant references from `SKILL.md`. Prefer the narrowest existing Frappe extension point that satisfies the requirement.
 
-If the workspace is inside the app (e.g. user opened `apps/myapp/`), go up:
-```bash
-ls ../../apps/ ../../sites/ ../../Procfile
-```
+## 3. Make scoped local changes
 
-## Step 2: Locate the app
+Preserve existing conventions and unrelated changes. For DocType work, distinguish app-owned standard DocType source from site-owned Custom DocTypes, Custom Fields, Property Setters, and fixtures. Enabling Developer Mode is a configuration mutation; migration can apply schema and patch changes. Neither is an automatic step merely because local files changed.
 
-```bash
-ls apps/
-```
+## 4. Site verification when needed
 
-Find the app directory. Read its module structure:
-```bash
-ls apps/<app-name>/<app-name>/
-```
+When a site operation is required, use a target explicitly selected by the user, verify its identity/environment, and confirm that the operation is authorized. Site-scoped commands must pass `--site <explicit-site>`. An install, migration, fixture operation, or configuration change may have persistent effects; follow the class-specific safeguards in [`operations-safety.md`](./operations-safety.md).
 
-Each subdirectory under the module is a Frappe module (contains DocTypes, etc.):
-```bash
-ls apps/<app-name>/<app-name>/<module-name>/
-```
+## 5. Validate and report
 
-Do NOT create a second app. Do NOT run `bench new-app`.
-
-## Step 3: Confirm site and app installation
-
-See [site-management.md](./site-management.md) for finding the right site for this app.
-
-Verify the app is installed:
-```bash
-bench --site <site> list-apps
-```
-
-If not installed:
-```bash
-bench --site <site> install-app <app-name>
-```
-
-## Step 4: Enable developer mode
-
-```bash
-bench set-config -g developer_mode 1
-```
-
-## Step 5: Build / modify features
-
-Read the app's existing code to understand patterns before making changes. Load only the relevant feature references from the main SKILL.md table.
-
-Key files to read first:
-- `apps/<app>/setup.cfg` or `pyproject.toml` — app metadata
-- `apps/<app>/<app>/hooks.py` — existing hooks
-- `apps/<app>/<app>/<module>/` — existing DocTypes and modules
-
-## Step 6: Migrate and verify
-
-```bash
-bench --site <site> migrate
-```
-
-Same rules as new app — see [new-app.md](./new-app.md#step-7-migrate-and-verify) for migrate rules.
+Run proportionate static checks and focused tests only in an established isolated test environment when database-backed behavior is involved. Report changed files, actual commands/results, source/runtime verification boundary, migration/fixture/deployment needs, and unresolved risks.
