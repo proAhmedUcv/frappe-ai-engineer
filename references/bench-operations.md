@@ -1,88 +1,74 @@
 # Bench CLI Reference
 
-Always use bare `bench`. Not `./env/bin/bench`.
+Bench commands and options can vary by version and deployment. Inspect the installed command's help or source when uncertain; do not rely on an unverified flag. Apply [`operations-safety.md`](./operations-safety.md) before execution. Site-scoped commands require an explicitly selected `--site <site>`; global commands have bench-wide impact.
 
-## App & site lifecycle
+## App and site lifecycle
 
 ```bash
-# New app (MUST pipe input — no heredoc, no --no-input)
-printf '<title>\n<desc>\n<publisher>\n<email>\n<license>\nN\nN\nN\n' | bench new-app <app-name>
+# Create an app interactively; check installed Bench help for supported options.
+bench new-app <app-name>
 
-# New site (set root_password in common_site_config first: bench set-config -g root_password '<pwd>')
-bench new-site <name>.localhost --admin-password admin
+# Site creation prompts for administrator and database credentials when needed.
+# Do not use reusable sample passwords or persist root credentials globally.
+bench new-site <site-name>
 
-# Install/uninstall app
+# Site mutations: run only when specifically authorized for this site.
 bench --site <site> install-app <app-name>
 bench --site <site> uninstall-app <app-name>
-
-# List apps on site
-bench --site <site> list-apps
-
-# Migrate (apply schema + data changes)
 bench --site <site> migrate
 
-# Set default site
+# Read-only site metadata inspection
+bench --site <site> list-apps
+
+# Changes bench default-site selection (bench-level state)
 bench use <site>
 ```
 
-## Development
+`migrate` can synchronize app metadata and execute patches. `install-app`, `uninstall-app`, `new-site`, and default-site changes mutate state. Consult the installed version and the selected deployment workflow before using them.
+
+## Development and site-scoped commands
 
 ```bash
-# Start dev server (run in BACKGROUND)
+# Starts local bench processes; confirm this is a local development environment.
 bench start
 
-# Developer mode
-bench set-config -g developer_mode 1
+# Developer Mode changes configuration. Prefer a site-level setting when supported
+# and appropriate; inspect command help and apply the operations policy.
+bench --site <site> set-config developer_mode 1
 
-# Python console with site context
 bench --site <site> console
+bench --site <site> execute <dotted.path.to.function>
 
-# Execute a Python expression
-bench --site <site> execute frappe.utils.get_url
+# Tests require a confirmed isolated test site/database.
+bench --site <test-site> run-tests --app <app-name>
 
-# Execute with args and kwargs
-bench --site <site> execute path.to.function arg1 arg2 --kwarg1 hello
-
-# Run tests
-bench --site <site> run-tests --app <app-name>
-bench --site <site> run-tests --doctype "DocType Name"
-
-# Build frontend assets
+# Build/watch can create files and should be scoped to the requested checkout.
 bench build --app <app-name>
-
-# Watch mode for frontend
 bench watch
 ```
 
-## Site maintenance
+Do not enable Developer Mode globally as a routine prerequisite. Standard DocType source export workflows may require it; scope and authorize the configuration change, and see [`doctypes.md`](./doctypes.md).
+
+## Maintenance, fixtures, and destructive commands
 
 ```bash
-# Backup
+# Site/database operations; require selected target and authorization.
 bench --site <site> backup
-
-# Restore
-bench --site <site> restore <path>
-
-# Clear cache
+bench --site <site> restore <backup-path>
 bench --site <site> clear-cache
 bench --site <site> clear-website-cache
-
-# Set site config
-bench --site <site> set-config <key> <value>
-
-# Global config
-bench set-config -g <key> <value>
-
-# MariaDB console (debugging only)
 bench --site <site> mariadb
 
-# Drop site (DESTRUCTIVE)
-bench drop-site <site> --db-root-password '<pwd>'
-```
+# Site or bench configuration changes; see operations-safety.md.
+bench --site <site> set-config <key> <value>
+bench set-config -g <key> <value>
 
-## Fixtures
+# Destructive operation: requires explicit authorization for the exact target.
+bench drop-site <site>
 
-```bash
-# Export fixtures defined in hooks.py
+# Fixture export reads site data and writes app files; inspect hooks.py, scope,
+# authorization, and generated diff before doing this.
 bench --site <site> export-fixtures --app <app-name>
 ```
+
+Restore, config changes, fixture export, cache operations, and console access have different side effects and scopes. Confirm exact installed syntax and expected effects before execution. Never place secret values in shell history or command arguments when a secure prompt or secret manager is available.
