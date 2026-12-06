@@ -1,3 +1,3 @@
 display_name: Frappe AI Engineer
-short_description: Build, debug, review, and prompt Frappe/ERPNext apps with deep framework-aware workflows.
-default_prompt: Use this skill to inspect the Frappe bench, identify the app/site, load the right reference, implement with Frappe idioms, run site-scoped bench commands, and report verification.
+short_description: Project-aware engineering guidance for Frappe, ERPNext, and HRMS coding tasks.
+default_prompt: Use this skill to inspect the available Frappe project context in proportion to the task, identify framework and installed-app versions without assuming site access, load only relevant references, choose a target-compatible extension point, and report actual verification and limitations.
