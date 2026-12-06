@@ -1,0 +1,2 @@
+# Maintainer-only dependency for scripts/validate_skill.py; not needed by consumers.
+PyYAML>=6,<7
