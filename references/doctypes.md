@@ -4,9 +4,14 @@ DocTypes are the core data model in Frappe. Each DocType becomes a database tabl
 
 ## Creating a DocType
 
-Create the JSON definition file. Frappe creates the folder structure on `bench migrate`.
+Choose the source workflow from the DocType type and repository conventions:
 
-**Do NOT `mkdir` DocType directories.** Write the JSON file and let migrate handle it.
+- **Standard DocType**: app-owned metadata tracked in source. Frappe's developer workflow commonly creates it in Desk with Developer Mode enabled and exports its JSON/Python/JS source into the app. Directly creating or editing those source files is also valid when following the app's established structure and complete metadata conventions. Do not assume migration generates missing source scaffolding.
+- **Custom DocType**: site-owned metadata created through Customize Form/DocType tooling and stored in the site database; it is not automatically app source.
+- **Custom Field / Property Setter**: site-level changes to an existing DocType. Use fixtures or another repository-approved export workflow when they must be distributed with an app.
+- **Fixtures**: serialized records/configuration declared by an app and explicitly exported/imported; they are distinct from standard DocType source and migration.
+
+For standard DocTypes, inspect neighboring DocTypes, module metadata, and version-specific source conventions before adding files. Developer Mode controls source export behavior; enabling it is a configuration change and must follow [`operations-safety.md`](./operations-safety.md). Migration synchronizes app metadata and runs applicable patches on an explicitly selected site; it does not create the source definition.
 
 File path: `apps/<app>/<app>/<module>/doctype/<doctype_name>/<doctype_name>.json`
 
@@ -53,7 +58,7 @@ Minimal example:
 }
 ```
 
-Also create an empty `__init__.py` alongside the JSON:
+The standard source layout commonly includes an `__init__.py` alongside the JSON and controller:
 ```
 apps/<app>/<app>/<module>/doctype/<doctype_name>/__init__.py
 ```
@@ -101,23 +106,27 @@ For one-to-many relationships (e.g. Expense Items inside an Expense):
 
 Child DocType must have `"istable": 1` and no permissions (inherits from parent).
 
-## After creating/modifying DocTypes
+## Synchronizing a changed schema
 
-Always run:
+After source changes, verify the diff and use an isolated or otherwise authorized site to synchronize metadata when required. `migrate` can apply schema changes and patches and is a site mutation; it is not an automatic harmless verification step. Obtain authorization for that site operation under [`operations-safety.md`](./operations-safety.md).
+
+When migration is required and authorized, the command shape is:
 ```bash
-bench --site <site> migrate
+bench --site <explicit-site> migrate
 ```
 
 ## Other useful JSON keys
 
 ```json
 {
-    "sort_field": "modified",       // default sort column for list view
-    "sort_order": "DESC",           // ASC or DESC
-    "track_changes": 1,             // enable version history / timeline
-    "is_submittable": 1             // enables Submit → Cancel → Amend workflow
+    "sort_field": "modified",
+    "sort_order": "DESC",
+    "track_changes": 1,
+    "is_submittable": 1
 }
 ```
+
+These are illustrative metadata values; confirm each property and its semantics in the target release and neighboring DocTypes.
 
 Submittable DocTypes get a `docstatus` field automatically: `0` = Draft, `1` = Submitted, `2` = Cancelled. Users cannot edit submitted documents — they must cancel and amend.
 
