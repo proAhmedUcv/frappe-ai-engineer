@@ -27,48 +27,23 @@ The class name is the DocType name with spaces removed (e.g. "Expense Category" 
 
 ## Document lifecycle hooks
 
-Called in this order:
+Lifecycle order depends on the operation and internal path; use this as a path summary, not one universal sequence. Check the installed version's `frappe/model/document.py` and `frappe/model/naming.py` before relying on subtle ordering. The pinned v15/v16 sources inspected for this baseline are linked in the Phase 0 report.
 
-### On insert (new document)
-1. `before_insert`
-2. `before_naming` (before name is set)
-3. `autoname` (custom naming logic — `self.name` is set after this)
-4. `before_validate`
-5. `validate`
-6. `before_save`
-7. (db insert)
-8. `after_insert`
-9. `on_update`
-10. `after_save`
-11. `on_change`
+### Insert path
 
-### On update (existing document)
-1. `before_validate`
-2. `validate`
-3. `before_save`
-4. (db update)
-5. `on_update`
-6. `after_save`
-7. `on_change`
+The normal `insert()` path checks create permission unless bypassed, then performs validation and insertion. Relevant controller callbacks include `before_insert`, naming callbacks (`before_naming`, `autoname`, or configured naming), `before_validate`, `validate`, `before_save`, database insertion, `after_insert`, and post-save callbacks. `before_insert` precedes naming. Naming behavior varies by configured naming method. `on_update` is also part of post-save processing on insert. There is no general Python controller `after_save` callback in the inspected v15/v16 `Document` implementation; client form `after_save` and Server Script events are separate mechanisms.
 
-### On submit (submittable DocTypes)
-1. `before_validate`
-2. `validate`
-3. `before_save`
-4. `before_submit`
-5. `on_submit`
-6. `on_update`
-7. `after_save`
-8. `on_change`
+### Save/update path
 
-### On cancel
-1. `before_cancel`
-2. `on_cancel`
-3. `on_change`
+Normal `save()` checks write permission, runs validation/save callbacks, persists the document, and invokes post-save processing. Do not infer a callback list from the insert path; insert and update differ. Lower-level database methods can bypass controller validation and lifecycle processing.
 
-### On delete
-1. `on_trash`
-2. `after_delete`
+### Submit, cancel, and update-after-submit
+
+These are distinct state transitions with their own validation callbacks and post-save callbacks. In the inspected v15.117.0 and v16.60.2 paths, submit runs `before_validate`, `validate`, and `before_submit`, writes the document, then runs `on_update` before `on_submit`. Cancel runs `before_cancel`, writes the status change, then runs `on_cancel`. Update-after-submit validates fields allowed to change and uses `before_update_after_submit` and `on_update_after_submit`. Exact ordering may change by release and method; check target source before depending on it. `docstatus` and allowed field changes are enforced by normal document methods.
+
+### Delete
+
+Normal delete uses trash/delete callbacks and permission checks; exact callback order depends on the delete path. Use `frappe.delete_doc` when lifecycle behavior is required. Direct database deletion is a lower-level operation and may skip document hooks.
 
 ## Common patterns
 
@@ -102,8 +77,10 @@ def on_submit(self):
     frappe.get_doc(
         doctype="Notification Log",
         subject=f"Expense {self.name} approved"
-    ).insert(ignore_permissions=True)
+    ).insert()
 ```
+
+This example relies on normal create permission. A trusted internal workflow may use a narrowly scoped permission bypass only when its authorization boundary is explicit; see [`permissions.md`](./permissions.md).
 
 ### Access flags
 ```python
@@ -112,9 +89,11 @@ doc.flags.ignore_validate = True
 doc.save()
 ```
 
+Use validation bypass flags only for a narrowly justified, trusted path with an explicit integrity plan. They are not a routine way to make invalid data save.
+
 ## Anti-patterns
 
-- **Don't use `frappe.db.set_value` for fields with validation logic.** It bypasses `validate()`, `before_save()`, and all lifecycle hooks. Never use it for status fields or state transitions. Use it only for simple counters, timestamps, or cached values.
+- **Do not use `frappe.db.set_value` when the required invariant depends on document validation or lifecycle callbacks.** It performs a lower-level update and does not run the normal `validate`, `before_save`, or update hooks. It remains appropriate for deliberate internal maintenance where those effects are not required; check API behavior for the target release and preserve transaction/concurrency semantics.
   ```python
   # BAD — skips controller validation
   frappe.db.set_value("Expense", name, "status", "Approved")
@@ -124,16 +103,21 @@ doc.save()
   doc.save()
   ```
 - **Don't call `frappe.db.commit()` in controller methods or request handlers.** See the Transactions section in [database](./database.md) reference.
-- **Put permission checks inside controller methods**, not in API wrapper helpers. This ensures enforcement regardless of call path (API, desk, background job).
+- **Authorize each exposed action at its actual boundary.** A whitelisted controller method is not automatically protected by the document permission checks used by `save()`. Check the document permission and any business-specific authorization before reading sensitive fields or mutating state. Keep authorization in reusable domain logic only when every caller uses that logic.
   ```python
   # BAD — check in api.py wrapper
   def _get_manager_doc(name):
       if "Expense Manager" not in frappe.get_roles(): ...
   # GOOD — check in the controller method itself
   class Expense(Document):
-      @frappe.whitelist()
+      @frappe.whitelist(methods=["POST"])
       def approve(self):
+          self.check_permission("write")
           if "Expense Manager" not in frappe.get_roles():
               frappe.throw("Not allowed", frappe.PermissionError)
+          if self.docstatus != 0:
+              frappe.throw("Only drafts can be approved", frappe.ValidationError)
+          self.status = "Approved"
+          self.save()
   ```
-- **Be consistent with permission checks across all controller methods.** If some methods on a DocType check for a role explicitly, all mutating methods should do the same — don't rely on implicit DocType perms for some and explicit checks for others.
+- Use normal document methods to retain lifecycle checks. Add role checks only for requirements not already represented by DocType permissions; do not substitute a role-only check for document and row-level authorization.
