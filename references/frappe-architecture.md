@@ -48,20 +48,20 @@ apps/custom_app/
 
 ## Request And Document Flow
 
-Typical document save:
+Typical normal document save (exact callback order varies by operation and release):
 
 1. Client form sends document data.
 2. Frappe builds a `Document`.
-3. Permission checks run.
-4. Controller methods run: `validate`, `before_save`, `on_update`, and others.
-5. Database transaction commits if the request succeeds.
+3. Authentication and relevant document/operation permission checks run; custom APIs still need explicit authorization.
+4. Controller methods and document lifecycle callbacks run. See [`controllers.md`](./controllers.md) and inspect target source for ordering.
+5. Transaction handling depends on request method and execution context; it is not a universal guarantee for external effects or every path.
 
 Typical API call:
 
 1. User calls `/api/method/...` or `/api/v2/...`.
 2. Frappe authenticates unless guest access is allowed.
-3. Whitelisted method executes.
-4. POST/PUT auto-commit after success. GET does not commit.
+3. Whitelisted method executes; whitelisting alone is not authorization.
+4. Transaction handling follows the target version and request context. See [`database.md`](./database.md).
 
 ## Where Code Belongs
 
