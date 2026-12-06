@@ -28,6 +28,12 @@
           "source_path": "See docs/implementation/phase-0-correctness-and-safety-report.md",
           "status": "source-inspected",
           "finding": "Only the individual behaviors listed in the Phase 0 report were checked at this snapshot."
+        },
+        {
+          "topic": "server-script-execution-gate",
+          "source_path": "frappe/utils/safe_exec.py",
+          "status": "source-inspected",
+          "finding": "Safe server-script execution checks the server_script_enabled configuration flag in common site configuration."
         }
       ]
     },
@@ -58,6 +64,12 @@
           "source_path": "See docs/implementation/phase-0-correctness-and-safety-report.md",
           "status": "source-inspected",
           "finding": "Only the individual behaviors listed in the Phase 0 report were checked at this snapshot."
+        },
+        {
+          "topic": "server-script-execution-gate",
+          "source_path": "frappe/utils/safe_exec.py",
+          "status": "source-inspected",
+          "finding": "Safe server-script execution checks the server_script_enabled configuration flag in common site configuration."
         }
       ]
     },
