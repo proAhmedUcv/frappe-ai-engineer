@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-12-06",
+  "policy": {
+    "target_lines_are_not_verified_claims": true,
+    "snapshot_scope": "Behavior is evidenced only for the cited source revision and stated claim.",
+    "runtime_verification": "pending"
+  },
+  "products": [
+    {
+      "name": "frappe",
+      "line": "15",
+      "target": "primary",
+      "release": "v15.117.0",
+      "commit": "6c876ea06963ec90ffbc0673e65b48328680fdd8",
+      "source": "https://github.com/frappe/frappe/tree/6c876ea06963ec90ffbc0673e65b48328680fdd8",
+      "evidence_status": "partial-source-inspected",
+      "overall_compatibility": "unverified",
+      "claims": [
+        {
+          "topic": "override_doctype_class",
+          "source_path": "frappe/model/base_document.py",
+          "status": "source-inspected",
+          "finding": "Controller loading selects the last configured override; no extend_doctype_class composition is present in this inspected loader."
+        },
+        {
+          "topic": "phase-0-corrections",
+          "source_path": "See docs/implementation/phase-0-correctness-and-safety-report.md",
+          "status": "source-inspected",
+          "finding": "Only the individual behaviors listed in the Phase 0 report were checked at this snapshot."
+        }
+      ]
+    },
+    {
+      "name": "frappe",
+      "line": "16",
+      "target": "primary",
+      "release": "v16.60.2",
+      "commit": "2df0425571ebbaed878eabc3edc5b7e7c3327ae0",
+      "source": "https://github.com/frappe/frappe/tree/2df0425571ebbaed878eabc3edc5b7e7c3327ae0",
+      "evidence_status": "partial-source-inspected",
+      "overall_compatibility": "unverified",
+      "claims": [
+        {
+          "topic": "extend_doctype_class",
+          "source_path": "frappe/model/document.py",
+          "status": "source-inspected",
+          "finding": "The controller loader applies class extensions after controller override resolution; extension classes are composed as mixin bases."
+        },
+        {
+          "topic": "override_doctype_class",
+          "source_path": "frappe/model/document.py",
+          "status": "source-inspected",
+          "finding": "Controller loading selects the last configured override and verifies that it subclasses the original controller."
+        },
+        {
+          "topic": "phase-0-corrections",
+          "source_path": "See docs/implementation/phase-0-correctness-and-safety-report.md",
+          "status": "source-inspected",
+          "finding": "Only the individual behaviors listed in the Phase 0 report were checked at this snapshot."
+        }
+      ]
+    },
+    {
+      "name": "erpnext",
+      "line": "15",
+      "target": "primary",
+      "release": "v15.121.3",
+      "commit": "26f06878346fb6861229ccb1fe3a53dc1bf5bad3",
+      "source": "https://github.com/frappe/erpnext/tree/26f06878346fb6861229ccb1fe3a53dc1bf5bad3",
+      "evidence_status": "conditional-metadata-only",
+      "overall_compatibility": "unverified",
+      "dependency_evidence": "pyproject.toml declares Frappe >=15.111.0,<16.0.0",
+      "source_path": "pyproject.toml"
+    },
+    {
+      "name": "erpnext",
+      "line": "16",
+      "target": "primary",
+      "release": "v16.50.0",
+      "commit": "7474d9e786277383de1242ab882f16856d17a9c9",
+      "source": "https://github.com/frappe/erpnext/tree/7474d9e786277383de1242ab882f16856d17a9c9",
+      "evidence_status": "conditional-metadata-only",
+      "overall_compatibility": "unverified",
+      "dependency_evidence": "pyproject.toml declares Frappe >=16.50.0,<17.0.0",
+      "source_path": "pyproject.toml",
+      "claims": [
+        {
+          "topic": "extend_doctype_class-registration",
+          "source_path": "erpnext/hooks.py",
+          "status": "source-inspected",
+          "finding": "ERPNext registers ERPNextAddress as an extension for Address in this snapshot. This records hook registration only, not behavior or combined runtime compatibility."
+        }
+      ]
+    },
+    {
+      "name": "hrms",
+      "line": "15",
+      "target": "primary",
+      "release": "v15.64.11",
+      "commit": "befd764cb6145432af47124164cce2ee0b71ff2a",
+      "source": "https://github.com/frappe/hrms/tree/befd764cb6145432af47124164cce2ee0b71ff2a",
+      "evidence_status": "conditional-metadata-only",
+      "overall_compatibility": "unverified",
+      "dependency_evidence": "pyproject.toml declares Frappe and ERPNext >=15.0.0,<16.0.0",
+      "source_path": "pyproject.toml"
+    },
+    {
+      "name": "hrms",
+      "line": "16",
+      "target": "primary",
+      "release": "v16.4.1",
+      "commit": "aa42d57833bc6eecf7c8c61633122edf410cea3d",
+      "source": "https://github.com/frappe/hrms/tree/aa42d57833bc6eecf7c8c61633122edf410cea3d",
+      "evidence_status": "conditional-metadata-only",
+      "overall_compatibility": "unverified",
+      "dependency_evidence": "pyproject.toml declares Frappe and ERPNext >=16.0.0,<17.0.0",
+      "source_path": "pyproject.toml",
+      "claims": [
+        {
+          "topic": "override_doctype_class-registration",
+          "source_path": "hrms/hooks.py",
+          "status": "source-inspected",
+          "finding": "HRMS registers controller overrides for Employee, Timesheet, Payment Entry, and Project in this snapshot. This records hook registration only, not behavior or combined runtime compatibility."
+        }
+      ]
+    },
+    {
+      "name": "frappe",
+      "line": "14",
+      "target": "legacy-best-effort",
+      "evidence_status": "unverified",
+      "overall_compatibility": "unverified"
+    },
+    {
+      "name": "frappe",
+      "line": "develop-and-future",
+      "target": "experimental",
+      "evidence_status": "unverified",
+      "overall_compatibility": "unverified"
+    }
+  ]
+}
