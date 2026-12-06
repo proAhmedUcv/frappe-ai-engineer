@@ -56,6 +56,14 @@ frappe.has_permission("Expense", "write", throw=True)
 frappe.has_permission("Expense", "read", user="john@example.com")
 ```
 
+## Permission hooks and controller overrides
+
+`has_permission` as a `Document` controller method is an override point, not an additive hook. A custom override that returns `True` on a business condition can bypass normal role, owner, and document permission checks. Preserve standard permission composition (usually by calling `super().has_permission(...)`) and add a narrow restriction only when the intended semantics are clear. Test both allowed and denied paths, including users who otherwise lack the DocType permission.
+
+The `has_permission` hook configured in `hooks.py` is distinct from the controller override. Its return semantics changed between inspected snapshots: Frappe v15.117.0 selects the first non-`None` result, so `True` can prevent later hooks from running; Frappe v16.60.2 denies on a falsy result, including `None`. Do not treat one return value as neutral across versions or across multiple registered hooks. Prefer one app-owned hook that composes its conditions explicitly, verify hook order/version, and test interactions with role/User Permission and share-based access. These pinned snapshots are evidence, not a full compatibility certification.
+
+Permission query conditions filter list queries; they do not replace document-level checks. Reports, custom APIs, direct Query Builder queries, exports, and background jobs need their own reviewed authorization behavior. Field-level permission checks may also be relevant after document access.
+
 ## Bypassing permissions
 
 ```python
@@ -66,13 +74,9 @@ doc.insert(ignore_permissions=True)
 doc.flags.ignore_permissions = True
 doc.save()
 
-# Run as Administrator
-frappe.set_user("Administrator")
-# ... do work ...
-frappe.set_user(original_user)
 ```
 
-Use `ignore_permissions` only in server-side background logic, never in user-facing APIs.
+Permission bypass can be legitimate in trusted internal workflows, patches, or explicitly authorized administrative actions; it is not inherently restricted to background jobs. Keep it narrow, document the trusted caller, validate inputs, and do not let an untrusted caller choose the bypass. User-facing APIs must perform explicit authorization before any bypassed access. For document reads, `frappe.get_doc` does not universally enforce read permission; call `doc.check_permission("read")` when needed.
 
 ## User-based filtering (owner permissions)
 
@@ -85,15 +89,21 @@ Add `"if_owner": 1` to a permission rule to restrict users to their own document
 }
 ```
 
-## `has_permission` controller hook
+## Controller override example
 
 ```python
 class Expense(Document):
-    def has_permission(self, permtype, user=None):
-        if permtype == "read" and self.department == get_user_department(user):
-            return True
-        return False
+    def has_permission(self, permtype="read", *, debug=False, user=None):
+        user = user or frappe.session.user
+        standard_permission = super().has_permission(permtype, debug=debug, user=user)
+        if not standard_permission:
+            return False
+        if permtype == "read" and self.department != get_user_department(user):
+            return False
+        return standard_permission
 ```
+
+Use this only when the extra condition is meant to further restrict the standard decision. A business rule that grants additional access requires a deliberate design and tests proving it cannot bypass required role, ownership, sharing, and document rules. Preserve the controller method's supported keyword/default signature for the target release; the example reflects the inspected v15/v16 public override contract.
 
 ## Row-level filtering on list views (`get_query_conditions`)
 
@@ -118,6 +128,6 @@ def expense_query_conditions(user=None):
     return f"`tabExpense`.`owner` = {frappe.db.escape(user)}"
 ```
 
-Return a SQL WHERE clause fragment (string), or `""` for no restriction. Return `False` to deny all access.
+Return a SQL WHERE clause fragment (string), or `""` only when the caller is intentionally unrestricted. To deny all rows, return a valid false predicate such as `` `tabExpense`.`name` = '' ``; do not assume a Boolean return is accepted by the query builder.
 
-Pair with `has_permission` for complete coverage — `permission_query_conditions` filters lists, `has_permission` guards individual documents.
+Pair list filtering with the appropriate document-level authorization, but do not assume one hook covers APIs, reports, exports, or field-level access. Query-condition hooks may use SQL fragments; parameterize or safely escape values, and avoid returning an unrestricted condition unless the user is intentionally authorized to see every row.
