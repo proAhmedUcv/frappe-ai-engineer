@@ -1,15 +1,18 @@
 # Database & ORM
 
+Database reads/writes and test commands have different scope and side effects. Apply [`operations-safety.md`](./operations-safety.md) before any site/database operation.
+
 ## Reading data
 
 ```python
-# Get single document
+# Get single document (loading does not by itself authorize a read)
 doc = frappe.get_doc("Expense", "EXP-0001")
+doc.check_permission("read")  # when exposing it to a caller
 
-# Get single value
+# Lower-level field access: decide authorization explicitly
 amount = frappe.db.get_value("Expense", "EXP-0001", "amount")
 
-# Get multiple fields
+# Lower-level field access: decide authorization explicitly
 name, amount = frappe.db.get_value("Expense", "EXP-0001", ["name", "amount"])
 
 # Get all matching records
@@ -20,8 +23,8 @@ expenses = frappe.db.get_all("Expense",
     limit=20
 )
 
-# Get list (same as get_all but respects permissions)
-expenses = frappe.db.get_list("Expense", filters={"status": "Draft"}, fields=["*"])
+# Permission-aware list (field-level permission still matters)
+expenses = frappe.get_list("Expense", filters={"status": "Draft"}, fields=["name", "title", "amount"])
 
 # Count
 count = frappe.db.count("Expense", {"status": "Draft"})
@@ -33,10 +36,11 @@ exists = frappe.db.exists("Expense", {"title": "Lunch", "status": "Draft"})
 
 ## `get_all` vs `get_list`
 
-- `frappe.db.get_all` — ignores permissions, returns all matching records
-- `frappe.db.get_list` — respects user permissions, applies filters based on role
+- `frappe.get_list` / `frappe.db.get_list` — permission-aware row retrieval for the current user; select only required fields and separately consider field-level permissions.
+- `frappe.get_all` / `frappe.db.get_all` — bypasses row permissions. Use only within a trusted, bounded operation with explicit authorization and a complete business/public filter.
+- `frappe.db.get_value`, `exists`, and `count` are lower-level helpers; do not assume they enforce the caller's document or row permissions.
 
-Use `get_all` for server-side logic. Use `get_list` in user-facing APIs.
+Prefer permission-aware APIs at user-facing boundaries. Trusted internal code may use lower-level reads when the boundary and intended data scope are explicit.
 
 ## Writing data
 
@@ -50,13 +54,15 @@ doc = frappe.get_doc("Expense", "EXP-0001")
 doc.amount = 75
 doc.save()
 
-# Quick update (single field, skips controller hooks)
-# Use for derived/cached fields, counters, timestamps — NOT for fields with validation logic or status transitions
+# Lower-level update (does not run the normal document validation/lifecycle callbacks)
+# Use only when that bypass is intentional and data integrity/concurrency are handled.
 frappe.db.set_value("Expense", "EXP-0001", "amount", 75)
 
-# Bulk update
+# Lower-level bulk update; not equivalent to saving each document.
 frappe.db.set_value("Expense", {"status": "Draft"}, "status", "Cancelled")
 ```
+
+Normal `doc.save()`, `submit()`, and `cancel()` preserve document lifecycle and permission checks. `db_set`, `set_value`, Query Builder updates, raw SQL, and other direct database operations can bypass validation, hooks, permission checks, and state-transition rules. They remain valid for carefully scoped internal maintenance or bulk operations when those effects are deliberately unnecessary; account for atomicity, concurrency, audit trail, cache invalidation, and retries. Never present them as equivalent to a document save.
 
 ## Filters syntax
 
@@ -75,9 +81,9 @@ filters = [
 # Supported operators: =, !=, >, <, >=, <=, like, not like, in, not in, between, is (for NULL)
 ```
 
-## `frappe.qb.get_query` (preferred for complex queries)
+## `frappe.qb.get_query` (version-sensitive API)
 
-Use instead of `get_all` when you need: joins via linked/child fields, aggregations, OR conditions, subqueries, or record locking. Docs: https://docs.frappe.io/framework/get_query
+Use only after checking availability, signature, and permission behavior in the target version. The API differs across releases. In the inspected v15.117.0 source, `Engine.get_query` has no `ignore_permissions` option and does not apply row permissions. In the inspected v16.60.2 source, `ignore_permissions` exists and defaults to `True`; set it to `False` when its documented permission filtering is appropriate. For a portable permission-aware list, prefer `frappe.get_list`. These source snapshots do not establish every minor release's behavior. Docs: https://docs.frappe.io/framework/get_query
 
 ```python
 # Basic usage
@@ -113,13 +119,14 @@ query = frappe.qb.get_query("User", filters=[
 # Pagination
 query = frappe.qb.get_query("User", fields=["name"], limit=20, offset=40)
 
-# Permission-aware (default is ignore_permissions=True)
+# Frappe v16 API only: opt in to its supported permission checks.
 query = frappe.qb.get_query("Expense", ignore_permissions=False)
 
-# Record locking
-query = frappe.qb.get_query("Stock Entry", filters={"name": "SE-001"}, for_update=True)
+# Locking/for-update options are version- and database-dependent; inspect support
+# and define transaction/concurrency behavior before using them.
 
 # Large datasets — iterate without loading all into memory
+# Confirm unbuffered-cursor availability and transaction/database support first.
 with frappe.db.unbuffered_cursor():
     for row in query.run(as_iterator=True, as_dict=True):
         process(row)
@@ -130,20 +137,21 @@ with frappe.db.unbuffered_cursor():
 | Need | Use |
 |------|-----|
 | Simple CRUD, single doc | `frappe.get_doc`, `frappe.db.get_value`, `frappe.db.set_value` |
-| List with simple filters | `frappe.db.get_all` / `frappe.db.get_list` |
+| User-facing list with simple filters | `frappe.get_list` / `frappe.db.get_list` |
+| Trusted internal list intentionally bypassing row permissions | `frappe.get_all` / `frappe.db.get_all`, with bounded scope |
 | Joins, aggregations, OR logic, child table queries | `frappe.qb.get_query` |
 | Composable query — pass query object to other functions to add clauses | `frappe.qb.get_query` |
 
+The lower-level `frappe.qb.from_(...)` SQL builder constructs queries; it is not a permission-aware DocType API. Apply an explicit authorization and row-scope strategy before returning results. A field list or filter is not authorization.
+
 ## Transactions
 
-Frappe manages transactions automatically. You almost never need `frappe.db.commit()` or `frappe.db.rollback()`.
+Frappe manages transactions by execution context, but exact behavior depends on framework version and request/job/test/patch path. The inspected v15.117.0 and v16.60.2 request handlers commit successful mutating HTTP methods and do not commit ordinary GET requests by default; do not generalize this to every execution context or method without checking its implementation.
 
-- **POST/PUT web requests**: auto-commit after successful completion. GET requests do NOT commit.
-- **Background/scheduled jobs**: auto-commit after successful completion.
-- **Patches**: auto-commit after successful `execute()`.
-- **Uncaught exceptions**: auto-rollback in all contexts (web requests, background jobs, patches).
+- Successful write request, background job, and patch transactions have framework-managed behavior; verify the exact transaction owner and exception handling for the target version/context.
+- Uncaught exceptions do not universally imply that every external side effect or explicit commit is rolled back. A database rollback cannot undo emails, external API calls, or already committed work.
 
-`frappe.db.commit()` is only needed in rare cases like flushing writes mid-script so a subsequent `frappe.enqueue` call can read them.
+Do not add manual commits to ordinary request/controller logic. Use explicit commits only where the execution contract requires them and the boundary is designed for partial failure. For jobs that depend on committed writes, prefer supported enqueue-after-commit patterns when available. Use savepoints only within a transaction and understand that their rollback is database-scoped.
 
 ```python
 # Use savepoints for partial rollback within a transaction
@@ -156,7 +164,7 @@ except Exception:
 
 ## PyPika query builder (`frappe.qb`)
 
-You may encounter `frappe.qb.DocType("...")` in existing codebases — this is the lower-level PyPika builder. Prefer `frappe.qb.get_query` (documented above) for new code, but recognize and maintain this style when editing existing code:
+You may encounter `frappe.qb.DocType("...")` in existing codebases — this is the lower-level PyPika builder. It constructs SQL and does not automatically enforce document permissions. Prefer a permission-aware API where appropriate; otherwise establish authorization and row scope explicitly. Preserve the established style when editing code:
 
 ```python
 Expense = frappe.qb.DocType("Expense")
@@ -180,8 +188,9 @@ results = query.run(as_dict=True)
   Expense = frappe.qb.DocType("Expense")
   frappe.qb.update(Expense).set(Expense.amount, Expense.amount + 1).where(Expense.name == name).run()
   ```
+  Query Builder writes are still direct database updates: they do not run document validation/lifecycle callbacks or automatically authorize the caller.
 - **Don't make multiple queries when one will do.** Use OR filters via `frappe.qb.get_query` instead of chaining `frappe.db.get_value(...) or frappe.db.get_value(...)`.
-- **Use `frappe.db.delete` for bulk deletion when the DocType has no `on_trash`/`after_delete` hooks.** It runs a single DELETE query. Use `frappe.delete_doc` in a loop only when controller trash hooks need to fire.
+- **Use `frappe.db.delete` for bulk deletion only when bypassing per-document permissions and `on_trash`/`after_delete` hooks is explicitly intended and authorized.** It runs a direct delete query. Use `frappe.delete_doc` when document permissions and lifecycle behavior must run, while accounting for transaction size and partial failure.
 - **Batch-fetch related records instead of querying in a loop.**
   ```python
   # BAD — N+1
