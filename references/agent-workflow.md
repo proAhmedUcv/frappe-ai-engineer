@@ -27,6 +27,8 @@ git status --short --branch
 
 Then follow the context that exists:
 
+For a large or ambiguous workspace, the optional `scripts/discover_project.py` helper can summarize bounded source and Git evidence as JSON. Resolve it inside the installed skill package, not the target project. Skip it for simple tasks, and use normal repository tools if it is unavailable. It never establishes site installation or runtime versions; verify findings against the actual project. Site directory names are omitted unless the task explicitly calls for them and the helper is run with `--include-site-identifiers`; this still reads no configuration values. The maintainer-only `scripts/validate_skill.py` is not part of normal Frappe task workflows.
+
 - **App repository:** inspect app metadata and conventions, `hooks.py`, modules, DocType source/controllers, exported Custom Fields and Property Setters, fixtures, patches, workflows, tests, frontend entry points, and development-tool manifests as relevant. Source-only work can proceed without a Bench.
 - **Full or multi-app Bench:** identify its root from `apps/`, `sites/`, and Bench files; inspect relevant app source checkouts, revisions, and dependency declarations. Query installed apps only for a site the user selected and authorized; otherwise site membership remains unknown.
 - **Standalone Frappe source:** inspect the target source revision and tests; distinguish framework development from custom-app integration.

@@ -1,6 +1,6 @@
 ---
 name: frappe-ai-engineer
-description: Use when building, extending, debugging, reviewing, or planning Frappe Framework, ERPNext, or HRMS applications; when working with Bench, DocTypes, controllers, hooks, APIs, permissions, migrations, tests, or Frappe frontends; or when an agent needs project-aware Frappe engineering guidance.
+description: Use for engineering work explicitly involving Frappe Framework, ERPNext, HRMS, Bench, DocTypes, Frappe hooks or controllers, Frappe APIs and permissions, migrations, Frappe tests, or Frappe Desk and portal frontends. Do not use for unrelated Python, JavaScript, API, or testing tasks.
 ---
 
 # Frappe AI Engineer
@@ -10,7 +10,7 @@ An Agent Skill that supplies reusable Frappe engineering knowledge to coding age
 ## Core workflow
 
 1. Classify the request and scale the work to its scope and risk. A question or small local fix needs a focused answer or narrow inspection; a cross-module, security-sensitive, financial/stock, migration, operational, or explicit audit task needs acceptance criteria, impact analysis, and an evidence-backed plan.
-2. Discover only context needed for that task. Locate repository/app/Bench roots from evidence, read applicable project instructions, preserve the existing Git state, and inspect the nearest relevant implementation and tests. Do not require a Bench or site for source-only work.
+2. Discover only context needed for that task. Locate repository/app/Bench roots from evidence, read applicable project instructions, preserve the existing Git state, and inspect the nearest relevant implementation and tests. Do not require a Bench or site for source-only work. Use the optional bundled discovery helper only when workspace ambiguity or repeated inspection warrants it; verify its findings against project source.
 3. Identify actual framework and installed-app versions before relying on release-sensitive behavior. Separate declared targets, inspected source, documented behavior, runtime observations, and inference. See [`references/version-compatibility.md`](references/version-compatibility.md).
 4. Trace relevant callers, DocTypes, controllers, hooks, permissions, workflows, APIs, reports, jobs, fixtures/patches, integrations, and UI surfaces in proportion to impact. Reuse existing behavior where it fits.
 5. When a change needs an extension-mechanism choice, choose the least invasive option that owns the requirement, preserves current behavior, and is supported by target source. Load [`references/extension-points.md`](references/extension-points.md) for that decision.
@@ -34,14 +34,27 @@ Load only the references relevant to the current task:
 | --- | --- |
 | Project discovery, requirements, impact, proportional workflow | [`agent-workflow.md`](references/agent-workflow.md) |
 | Framework/app version, compatibility, source evidence | [`version-compatibility.md`](references/version-compatibility.md) |
-| Selecting configuration, metadata, hooks, controller or UI extension | [`extension-points.md`](references/extension-points.md) |
-| New app/site or existing app | [`new-app.md`](references/new-app.md), [`existing-app.md`](references/existing-app.md) |
+| Frappe architecture concepts and framework boundaries | [`frappe-architecture.md`](references/frappe-architecture.md) |
+| Choosing an extension mechanism | [`extension-points.md`](references/extension-points.md) |
+| Creating an app | [`new-app.md`](references/new-app.md) |
+| Working in an existing app | [`existing-app.md`](references/existing-app.md) |
 | DocTypes, fields, naming, schema | [`doctypes.md`](references/doctypes.md) |
 | Controllers and lifecycle | [`controllers.md`](references/controllers.md) |
-| Hooks, fixtures, patches, scheduled work | [`hooks.md`](references/hooks.md), [`background-jobs.md`](references/background-jobs.md) |
-| APIs, ORM, transactions, permissions | [`api.md`](references/api.md), [`database.md`](references/database.md), [`permissions.md`](references/permissions.md) |
-| Tests, debugging, Bench or site operations | [`testing.md`](references/testing.md), [`testing-debugging.md`](references/testing-debugging.md), [`bench-operations.md`](references/bench-operations.md), [`site-management.md`](references/site-management.md) |
-| Desk, portal, Vue, realtime, cache | [`frontend.md`](references/frontend.md), then its relevant frontend reference; [`realtime.md`](references/realtime.md); [`caching.md`](references/caching.md) |
+| Hooks, fixtures, patches | [`hooks.md`](references/hooks.md) |
+| Background and scheduled jobs | [`background-jobs.md`](references/background-jobs.md) |
+| Whitelisted APIs and REST | [`api.md`](references/api.md) |
+| ORM, queries, and transactions | [`database.md`](references/database.md) |
+| Roles, document permissions, and public access | [`permissions.md`](references/permissions.md) |
+| Tests | [`testing.md`](references/testing.md) |
+| Debugging workflow | [`testing-debugging.md`](references/testing-debugging.md) |
+| Bench commands and operational safety | [`bench-operations.md`](references/bench-operations.md), [`operations-safety.md`](references/operations-safety.md) |
+| Site lifecycle and site-scoped commands | [`site-management.md`](references/site-management.md), [`operations-safety.md`](references/operations-safety.md) |
+| Shared frontend principles | [`frontend.md`](references/frontend.md) |
+| Desk scripts and forms | [`frontend-desk.md`](references/frontend-desk.md) |
+| Portal pages and routing | [`frontend-portal.md`](references/frontend-portal.md) |
+| Vue and frappe-ui | [`frontend-vue.md`](references/frontend-vue.md) |
+| Realtime events | [`realtime.md`](references/realtime.md) |
+| Caching | [`caching.md`](references/caching.md) |
 | Prompting another agent | [`prompting-patterns.md`](references/prompting-patterns.md) |
 
 ## Version and evidence baseline

@@ -98,6 +98,9 @@ Frappe work fails when an agent guesses:
 ```text
 frappe-ai/
   SKILL.md
+  scripts/
+    discover_project.py       # optional consuming-agent helper
+    validate_skill.py         # maintainer-only validator
   agents/
     openai.yaml
   references/
@@ -127,9 +130,15 @@ frappe-ai/
     version-compatibility.md
     compatibility-evidence.json
     extension-points.md
+  tests/                      # maintainer-only synthetic tests
+  requirements-dev.txt        # maintainer-only validation dependency
 ```
 
 The main `SKILL.md` stays small. Detailed guidance lives in `references/`, so an agent loads only the context needed for the current task.
+
+The optional `scripts/discover_project.py` helper is bundled for consuming agents and can provide a bounded, read-only JSON summary when workspace structure is unclear. It does not replace normal repository inspection and does not read site configuration. `scripts/validate_skill.py`, `tests/`, and `requirements-dev.txt` are maintainer-only resources; they are not required to install or use the skill for Frappe work.
+
+The discovery helper supports Python 3.10 and newer without third-party runtime dependencies. On Python 3.10, which does not include `tomllib`, it skips TOML parsing and reports that limitation; other discovery fields remain available. The maintainer validator has a separate optional PyYAML development dependency.
 
 ## More Example Prompts
 
