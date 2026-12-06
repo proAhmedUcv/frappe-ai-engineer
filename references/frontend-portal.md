@@ -23,10 +23,12 @@ File: `apps/<app>/<app>/www/<page_name>.py`
 import frappe
 
 def get_context(context):
-    context.expenses = frappe.db.get_all("Expense",
-        filters={"owner": frappe.session.user},
-        fields=["title", "amount"])
+    context.expenses = frappe.get_list(
+        "Expense", fields=["title", "amount"], limit_page_length=100
+    )
 ```
+
+This example relies on the caller's row permissions. For an intentionally public portal, also apply the app's canonical server-side publication/classification rules; do not treat `get_all` filters or a client-side check as authorization.
 
 ## Portal settings
 
