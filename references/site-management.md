@@ -1,81 +1,39 @@
 # Site Management
 
-## Finding existing sites
+Site selection and operations are governed by [`operations-safety.md`](./operations-safety.md). Never infer the intended target from a site name, folder name, app name, or ordering.
+
+## Discovering and selecting a site
+
+Repository inspection may show site directory names, but a name does not prove environment, ownership, or installed apps. Do not enumerate sites by repeatedly querying them until a matching app is found. Ask the user or use an explicitly authorized site. Then verify only the necessary non-sensitive metadata:
 
 ```bash
-ls sites/
+bench --site <explicit-site> list-apps
 ```
 
-Ignore these entries: `assets`, `apps.txt`, `common_site_config.json`, `currentsite.txt`. Everything else is a site directory.
+Do not print site or common configuration contents. Site-level reads still require an authorized target; protect business records and secrets.
 
-## Matching a site to an app
+## Creating or configuring a site
 
-Convention: site name often contains the app name (e.g. `gameplan.localhost` for app `gameplan`).
-
-To confirm which apps are on a site:
-```bash
-bench --site <site> list-apps
-```
-
-If multiple sites exist, check each until you find the one with the target app installed.
-
-## Creating a new site
-
-First, check if `root_password` is already set in `sites/common_site_config.json`. If not, recommend the user set it once so future site creation doesn't require the password each time:
+Use the installed Bench version's help/source to confirm supported prompts/options. Site creation may prompt for database and Administrator credentials. Enter them through a secure interactive prompt or managed secret mechanism; never use reusable literal examples, command-line secret values, or persistent global root-password configuration.
 
 ```bash
-bench set-config -g root_password '<pwd>'
+bench new-site <site-name>
 ```
 
-Then create the site:
+Creating a site and setting Developer Mode are state changes. Confirm scope, environment, required credentials, and recovery expectations under [`operations-safety.md`](./operations-safety.md). Do not use a site-name convention as proof that it is disposable or safe.
+
+## Other site operations
+
+Examples below show command shape only; verify exact options with installed Bench before use and get authorization appropriate to the operation:
 
 ```bash
-# If root_password is in common_site_config.json:
-bench new-site <name>.localhost --admin-password admin
-
-# Otherwise, pass it explicitly:
-bench new-site <name>.localhost --db-root-password '<pwd>' --admin-password admin
+bench --site <explicit-site> list-apps
+bench --site <explicit-site> backup
+bench --site <explicit-site> restore <backup-path>
+bench --site <explicit-site> clear-cache
+bench --site <explicit-site> console
+bench --site <explicit-site> execute <dotted.path.to.function>
+bench --site <explicit-site> set-config <key> <non-secret-value>
 ```
 
-Naming convention: `<app-name>.localhost` (e.g. `expense_tracker.localhost`).
-
-## Useful site commands
-
-```bash
-# Set as default site
-bench use <site>
-
-# Drop a site (DESTRUCTIVE — ask user first)
-bench drop-site <site> --db-root-password '<pwd>'
-
-# Backup
-bench --site <site> backup
-
-# Restore
-bench --site <site> restore <backup-path>
-
-# Clear cache
-bench --site <site> clear-cache
-
-# Access mariadb console (for debugging only)
-bench --site <site> mariadb
-
-# Interactive Python console with site context
-bench --site <site> console
-
-# Run arbitrary Python non-interactively
-bench --site <site> execute frappe.utils.get_url
-bench --site <site> execute myapp.api.some_function --kwargs '{"arg1": "value"}'
-```
-
-## Site config
-
-Per-site config lives in `sites/<site>/site_config.json`. Global config in `sites/common_site_config.json`.
-
-```bash
-# Set site-level config
-bench --site <site> set-config <key> <value>
-
-# Set global config
-bench set-config -g <key> <value>
-```
+`execute` runs application code in site context and may write or commit. Use it only for a reviewed, authorized function; do not treat it as inherently read-only. Avoid credential-bearing arguments. Global config, app install/uninstall, migration, site drop, restore, and production service operations are covered by the operation classes in [`operations-safety.md`](./operations-safety.md).
