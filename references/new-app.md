@@ -1,98 +1,36 @@
 # New App Workflow
 
-Follow these steps in order. Do not skip steps.
+Creating a local app is a code-generation operation; site creation, installation, configuration, migration, and deployment are separate state changes. Apply [`operations-safety.md`](./operations-safety.md) to each operation rather than running every step automatically.
 
-## Checklist
-```
-- [ ] Step 1: Confirm bench root
-- [ ] Step 2: Enable developer mode
-- [ ] Step 3: Pick or create site
-- [ ] Step 4: Create app
-- [ ] Step 5: Install app on site
-- [ ] Step 6: Build features
-- [ ] Step 7: Migrate and verify
-```
+## 1. Discover the environment
 
-## Step 1: Confirm bench root
+Apply the proportional discovery steps in [`agent-workflow.md`](agent-workflow.md). Identify the available repository/bench roots, Frappe source/version, Python environment, dependencies, and app naming/module conventions. A Bench/site is not required to create or review app source. Inspect `bench --help` or command source if invocation details are uncertain.
+
+## 2. Create app source
+
+Use the installed Bench version's documented interaction. Do not assume piped prompts or flags are stable across releases:
 
 ```bash
-ls apps/ sites/ Procfile
+bench new-app <app-name>
 ```
-If it succeeds, bench is valid. Do not run anything else to verify.
 
-## Step 2: Enable developer mode
+Review the generated files and metadata. Preserve existing workspace changes. A local app creation request authorizes this scoped source change; it does not authorize global Developer Mode, site creation, installation, or migration.
+
+## 3. Build the feature
+
+Read the relevant references and repository examples. Follow the standard DocType source workflow or the Custom DocType/Custom Field/Property Setter and fixture workflows described in [`doctypes.md`](./doctypes.md). Developer Mode is a configuration choice, not a universal app-creation prerequisite. Do not assume `migrate` creates source scaffolding.
+
+## 4. Install or synchronize on a site only when authorized
+
+If a site is required, use the exact user-selected target and verify it without exposing secrets. Site creation and `install-app` are separate mutations. `migrate` may run patches and change data; do not run it automatically because files changed. Confirm the user authorized the operation and environment first.
 
 ```bash
-bench set-config -g developer_mode 1
+bench --site <explicit-site> install-app <app-name>
+bench --site <explicit-site> migrate
 ```
 
-## Step 3: Pick or create site
+Inspect the resulting metadata/schema through an authorized method and review the app diff. A successful command output alone is not proof of the feature's behavior.
 
-See [site-management.md](./site-management.md) for finding or creating a site.
+## 5. Verify and report
 
-Complete this step before proceeding. You need a working site first.
-
-## Step 4: Create app
-
-The `bench new-app` command MUST use piped `printf`. No heredoc (`<<EOF`). No `--no-input`. No `--no-git`. No bare `bench new-app <name>` without pipe.
-
-Ask user for: app name, title, description, publisher, email, license.
-
-```bash
-printf '<title>\n<description>\n<publisher>\n<email>\n<license>\nN\nN\nN\n' | bench new-app <app-name>
-```
-
-Example:
-```bash
-printf 'Expense Tracker\nTrack expenses\nJohn\njohn@example.com\nmit\nN\nN\nN\n' | bench new-app expense_tracker
-```
-
-Verify:
-```bash
-ls apps/<app-name>
-```
-
-## Step 5: Install app on site
-
-```bash
-bench --site <site> install-app <app-name>
-bench --site <site> list-apps  # verify
-```
-
-## Step 6: Build features
-
-Write DocTypes, controllers, hooks, permissions, UI directly in the app module directory created in step 4.
-
-The app structure after `bench new-app myapp`:
-```
-apps/myapp/
-  myapp/
-    myapp/          ← module directory (same name as app)
-      __init__.py
-    hooks.py
-    __init__.py
-  setup.py
-```
-
-Load the relevant feature references from the main SKILL.md table as needed.
-
-## Step 7: Migrate and verify
-
-```bash
-bench --site <site> migrate
-```
-
-**Rules:**
-- Always pass `--site <site>` explicitly. Never run bare `bench migrate`.
-- After migration succeeds, do NOT query the database directly to verify schema changes. Frappe's migrate output is the source of truth.
-- If migrate fails with `SyntaxError`, fix the file first, then re-run.
-
-Start bench in background if not already running:
-```bash
-bench start
-```
-
-Get URL:
-```bash
-bench --site <site> execute frappe.utils.get_url
-```
+Use static checks and, when requested and isolated, focused tests. Identify whether source review, static checks, and runtime verification were performed. Report required migrations, fixtures, app installation, configuration changes, and operational steps as separate actions with their authorization status.
