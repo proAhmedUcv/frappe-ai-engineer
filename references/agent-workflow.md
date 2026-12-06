@@ -1,117 +1,65 @@
-# Agent Workflow
+# Adaptive Engineering Workflow
 
-## Purpose
+Use this reference to choose a proportionate path through unfamiliar Frappe projects. Keep the task's requested scope and authorization in view. Apply [`operations-safety.md`](operations-safety.md) before operational actions.
 
-This reference tells an AI coding agent how to work in Frappe without wasting time or damaging project state.
+## Scale the workflow to the request
 
-## Discovery Checklist
-
-Run these checks from the workspace:
-
-```bash
-ls apps/ sites/ Procfile
-```
-
-If that fails because the workspace is inside an app:
-
-```bash
-ls ../../apps/ ../../sites/ ../../Procfile
-```
-
-Then inspect:
-
-```bash
-ls apps/
-ls sites/
-ls apps/<app>/<app>/
-sed -n '1,220p' apps/<app>/<app>/hooks.py
-```
-
-Use `sites/common_site_config.json` and site folders to infer likely sites, then confirm with:
-
-```bash
-bench --site <site> list-apps
-```
-
-Do not stop at file names. Before editing, inspect the nearest working example:
-
-```bash
-sed -n '1,220p' apps/<app>/<app>/hooks.py
-find apps/<app>/<app> -maxdepth 4 -name '*.json' -o -name '*.py' -o -name '*.js'
-```
-
-## Existing App Discipline
-
-- Read the nearest matching DocType, controller, hook, page, or test before editing.
-- Match naming style, import style, and module boundaries.
-- Keep custom logic near the document it belongs to.
-- Do not create a new app unless the user explicitly requested a new app.
-- Do not move files or restructure modules unless the requested change requires it.
-
-## Risk Checks Before Editing
-
-Ask:
-
-- Does this change affect a DocType schema?
-- Does it need `bench --site <site> migrate`?
-- Does it need fixture export?
-- Does it bypass permissions?
-- Does it run inside a request, background job, patch, or scheduled task?
-- Does it modify submitted documents?
-- Does it need a test site?
-
-## Placement Decision Tree
-
-Use this to decide where code belongs:
-
-| Requirement | Best location |
+| Request type | Proportionate path |
 | --- | --- |
-| Validate or derive fields on one DocType | DocType controller |
-| Add a button/action for one document | Whitelisted controller method plus client script |
-| React to another app's DocType event | `hooks.py` `doc_events` handler |
-| Scheduled recurring logic | Scheduler hook plus background-safe function |
-| Long-running user action | `frappe.enqueue` and progress/realtime event if useful |
-| Plain CRUD from external client | Built-in REST document API |
-| Aggregated dashboard data | Module-level whitelisted method or service function |
-| Portal data | `www/<page>.py` context with permission-aware queries |
-| Desk form UX | DocType `.js`; never security-only logic |
-| Reusable pure calculation | Utility module plus `UnitTestCase` |
+| Technical question or explanation | Answer directly from relevant source/docs; inspect the project only when its version or local behavior changes the answer. State evidence and uncertainty. |
+| Small UI/content change or narrow bug | Read repository instructions and Git state, inspect the relevant component/function plus its nearest test or caller, make the focused edit, and run the narrow check that can catch the likely regression. |
+| Existing feature change or new app feature | Define the expected behavior and acceptance checks, inspect its owner and nearby patterns, trace directly affected callers and contracts, choose an extension point, implement, and verify. |
+| New application | Confirm app purpose, dependencies, naming and deployment context. Create only the requested source until site creation/install/migration is explicitly in scope. |
+| Cross-module, security-sensitive, financial/stock, HR, or integration change | Write concise acceptance criteria and non-goals; map affected records, lifecycle, permissions, workflows, APIs, reports, transactions, retries, UI, and migration/fixture effects; resolve business decisions before coding where they change behavior. |
+| Migration, site operation, production change, or explicit audit | Establish exact target, environment, preconditions, expected effects, authorization, and recovery/verification path. Separate review/planning from execution. Follow the canonical operation classes. |
 
-## Site And State Rules
+A full requirements document, repository-wide scan, design checkpoint, or formal gap analysis is for complex or explicitly requested work. Small tasks use the smallest sufficient inspection and verification.
 
-- If multiple sites exist, inspect `sites/` and confirm the app is installed with `bench --site <site> list-apps`.
-- If changing DocType JSON, migration is part of the change.
-- If changing fixtures, export and inspect the generated fixture diff.
-- If changing hooks, workers or scheduler may need restart in real deployments.
-- If changing cache behavior, define invalidation, not only the cache key.
-- If changing realtime behavior, define the event name, room/user scope, and payload shape.
+## Discover the project without assuming its shape
 
-## Implementation Loop
+Start from the current directory and find relevant repository instructions and state. Use structure and tracked files as evidence; do not assume the current directory is a Bench or that every Frappe project has a local site.
 
-1. Make the smallest coherent change.
-2. Run formatter or tests only if the project already uses them or the change justifies them.
-3. For schema changes, run `bench --site <site> migrate`.
-4. For tests, prefer the narrowest command first.
-5. If a command fails, read the traceback and fix the first real cause, not the last symptom.
+```bash
+pwd
+git rev-parse --show-toplevel
+git status --short --branch
+```
 
-## Review Stance
+Then follow the context that exists:
 
-When reviewing Frappe code, prioritize:
+- **App repository:** inspect app metadata and conventions, `hooks.py`, modules, DocType source/controllers, exported Custom Fields and Property Setters, fixtures, patches, workflows, tests, frontend entry points, and development-tool manifests as relevant. Source-only work can proceed without a Bench.
+- **Full or multi-app Bench:** identify its root from `apps/`, `sites/`, and Bench files; inspect relevant app source checkouts, revisions, and dependency declarations. Query installed apps only for a site the user selected and authorized; otherwise site membership remains unknown.
+- **Standalone Frappe source:** inspect the target source revision and tests; distinguish framework development from custom-app integration.
+- **Container, managed, or remote environment:** use only accessible manifests, image/build metadata, and authorized runtime reports. Treat inaccessible host or site details as unknown.
+- **Newly planned app:** clarify intended app boundaries and dependencies; do not fabricate an existing repository, site, or installed app.
 
-- Permission leaks in APIs, reports, queries, and portal pages.
-- Hooks that run too often or recursively save documents.
-- `frappe.db.set_value` used where validation should run.
-- Raw SQL that Query Builder can express.
-- Missing migrations after DocType changes.
-- Guest endpoints returning private fields.
-- Tests running on a development site instead of a test site.
+Read the nearest `AGENTS.md` or equivalent and preserve staged, unstaged, and untracked work. Inspect only relevant paths first; expand the scan when dependencies show that more surfaces are affected. Never print site configuration values, credentials, API keys, or environment secrets. Do not select or probe sites by directory name. Site inspection is optional and requires an explicitly selected, authorized target under [`operations-safety.md`](operations-safety.md).
 
-## Final Response Checklist
+## Establish version and evidence
 
-Report:
+Identify Frappe and each relevant app independently. Use runtime-reported versions only when the target environment is authorized and accessible; use pinned source revisions or package metadata for source-only work. A declared dependency is a constraint, not proof of the version running on a site. A branch label such as `version-16` is not an exact source revision.
 
-- Bench root and site used, if commands were run.
-- Files changed.
-- Migrations, fixtures, cache clear, worker restart, or build steps needed.
-- Verification commands and result.
-- Risks not verified because they need real site data, credentials, or production services.
+For a version-sensitive decision, record the evidence level: official documented contract, source-inspected behavior with tag/commit and file, runtime observation with environment, or inference. Check app constraints and source separately for ERPNext and HRMS. Unknown, newer, forked, or mixed-version environments route to local source inspection; if evidence is inaccessible, qualify or defer the claim. Do not require network access when local source and project conventions answer the question. See [`version-compatibility.md`](version-compatibility.md).
+
+## Define requirements and impact
+
+For small work, state the expected result in one sentence and identify the narrowest observable check. For larger work, make explicit:
+
+- Current behavior and desired behavior.
+- Acceptance criteria, non-goals, and user/data constraints.
+- Affected DocTypes and relationships, controllers/lifecycle, hooks, permissions/workflows, APIs and callers, reports/queries, background jobs, integrations, UI, fixtures/patches, and supported versions—as applicable.
+- Existing implementation to reuse, assumptions that need validation, unresolved business decisions, and likely compatibility or migration consequences.
+
+Trace the surfaces that can actually reach the changed behavior; do not require exhaustive scans of unrelated modules. For ERPNext financial/stock or HRMS behavior, verify the business process in the relevant installed-app version rather than extrapolating from generic Frappe patterns.
+
+## Choose, implement, verify
+
+Use the existing app convention and the least invasive native extension point that enforces the requirement at its authoritative boundary. Review version, security, interaction with other apps, upgrade impact, and testability. Load [`extension-points.md`](extension-points.md) when choosing among configuration, metadata customization, scripts, hooks/events, class extensions/overrides, controllers, or new modules.
+
+Implement within the user's stated authorization. Ordinary reversible local code changes do not need redundant approval. Schema design does not authorize a site migration or fixture operation; site, Bench-wide, deployment, and destructive actions follow the specific boundaries in [`operations-safety.md`](operations-safety.md).
+
+Choose verification by risk and behavior: static checks for source/metadata, focused unit tests for pure logic, database-backed integration tests for lifecycle/permissions/data behavior in verified isolated infrastructure, and UI/API contract checks where those are the governing boundary. If the environment is unavailable, document the exact runtime check still needed. Never describe unexecuted examples as tests or static inspection as runtime verification.
+
+## Report evidence and limitations
+
+Report changed or reviewed files, checks actually run and their results, source/runtime evidence level, unresolved assumptions, and migration/fixture/site/deployment steps that remain. Preserve the distinction between confirmed findings, potential risks, and proposed improvements.
