@@ -23,7 +23,7 @@ before_uninstall = "myapp.setup.before_uninstall" # runs before app is removed
 after_uninstall = "myapp.setup.after_uninstall"   # runs after app is removed
 ```
 
-Use `after_install` to create initial data (roles, settings, default records).
+Use `after_install` to create required initial data (roles, settings, default records) only when that is part of the app's contract; make it safe to repeat or handle partial failure. Installation is a site mutation.
 
 ## Document event hooks
 
@@ -108,7 +108,11 @@ fixtures = [
 ]
 ```
 
-Export: `bench --site <site> export-fixtures --app <app-name>`
+Fixture export reads site records and writes app source. Use only an explicitly selected, authorized site, scope the exported records, review the diff, and follow [`operations-safety.md`](./operations-safety.md). Exact command options vary by Bench version:
+
+```bash
+bench --site <explicit-site> export-fixtures --app <app-name>
+```
 
 ## Website routes
 
@@ -141,7 +145,8 @@ permission_query_conditions = {
     "Expense": "myapp.permissions.expense_query_conditions",
 }
 
-# has_permission override
+# has_permission hook: semantics differ between v15 and v16; see permissions.md.
+# Use one hook that composes conditions explicitly and test against the target version.
 has_permission = {
     "Expense": "myapp.permissions.expense_has_permission",
 }
