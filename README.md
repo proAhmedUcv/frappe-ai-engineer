@@ -1,6 +1,6 @@
 # Frappe AI Engineer
 
-A focused agent skill for building, debugging, reviewing, and prompting Frappe Framework and ERPNext applications.
+An installable, platform-independent Agent Skill that gives coding agents project-aware guidance for building, extending, debugging, reviewing, and maintaining Frappe Framework projects. Frappe/ERPNext sites do not install it as an app or runtime dependency.
 
 Most AI agents know Python and JavaScript. Frappe needs more than that: Bench context, sites, installed apps, DocType metadata, controller lifecycle, hooks, permissions, migrations, fixtures, portal pages, Desk scripts, and framework-specific testing.
 
@@ -50,25 +50,31 @@ Use frappe-ai-engineer. Debug this migrate failure and fix the root cause withou
 
 The skill is designed for progressive disclosure: the agent starts with `SKILL.md`, then reads only the relevant file from `references/` for the current task.
 
-## Use Inside Any AI Agent
+## Use With Other Agent Products
 
-For agents that do not have a formal skill system, use this prompt:
+The canonical package is platform-independent. Product discovery paths, metadata, automatic activation, and reference loading differ by client; this repository has not runtime-verified each client integration. Codex has `agents/openai.yaml` metadata. Claude Code, Cursor, and GitHub Copilot are additional targets, not claims of tested support.
+
+For clients without a formal skill loader, the root skill and relevant references can be supplied manually with this prompt:
 
 ```text
-You are a Frappe AI engineer. Follow the instructions in SKILL.md. Before editing, identify the bench root, app, site, installed apps, relevant module, and current code patterns. Always pass --site <site> to bench commands. Load only the relevant reference file from references/ for the task. Do not guess Frappe names when the repository can reveal them. Finish with changed files, verification commands, and any migration or fixture steps.
+You are a Frappe AI engineer. Follow SKILL.md and its referenced policy. Inspect the repository and existing patterns before editing. Use only a site explicitly selected and authorized for any site-scoped command. Read only the relevant reference for the task. Do not guess version-sensitive behavior or Frappe names when source/repository evidence is available. Finish with changed files, actual verification, and any migration or fixture actions still requiring authorization.
 ```
+
+## Version Policy
+
+Declared targets are Frappe v15 and v16, with ERPNext and HRMS v15/v16 assessed independently. Frappe v14 is best-effort legacy; Frappe `develop` is experimental. Targets are not verified compatibility claims. [`references/version-compatibility.md`](references/version-compatibility.md) and its JSON record identify the limited source evidence; overall Frappe, ERPNext, HRMS, and client runtime compatibility has not been verified. The skill does not require a running Bench for source-only work.
 
 ## Why This Exists
 
 Frappe work fails when an agent guesses:
 
 - Running `bench migrate` without `--site`
-- Creating DocType folders manually
+- Confusing standard DocType source export with migration-based site synchronization
 - Writing custom CRUD APIs that Frappe already provides
 - Leaking data through guest endpoints
 - Using raw SQL instead of Frappe ORM or Query Builder
 - Hiding UI fields and calling it security
-- Forgetting migrations after schema changes
+- Running migrations without checking their site scope and patch effects
 - Writing tests without Frappe's test base classes
 
 `frappe-ai-engineer` turns those pitfalls into explicit rules and reference routes.
@@ -111,12 +117,16 @@ frappe-ai/
     frappe-architecture.md
     hooks.md
     new-app.md
+    operations-safety.md
     permissions.md
     prompting-patterns.md
     realtime.md
     site-management.md
     testing.md
     testing-debugging.md
+    version-compatibility.md
+    compatibility-evidence.json
+    extension-points.md
 ```
 
 The main `SKILL.md` stays small. Detailed guidance lives in `references/`, so an agent loads only the context needed for the current task.
